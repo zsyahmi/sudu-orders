@@ -1,0 +1,502 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SuDu manufacturing orders",
+    "version": "1.0.0",
+    "description": "Use GET /api/session for the CSRF token before any write. Refresh after sign-in. Session timestamps use Unix milliseconds. Calendar dates use the workspace timezone."
+  },
+  "paths": {
+    "/api/session": {
+      "get": {
+        "operationId": "getSession",
+        "summary": "Bootstrap login or check session without extending it",
+        "security": [],
+        "parameters": [
+          { "in": "header", "name": "X-API-Major", "required": false, "schema": { "const": "1" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Session" } }
+            }
+          },
+          "default": {
+            "description": "Rejected request or service failure. Use code for recovery.",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "Rotate session on sign-in or send authenticated deliberate activity",
+        "security": [],
+        "parameters": [
+          { "in": "header", "name": "X-API-Major", "required": false, "schema": { "const": "1" } },
+          { "in": "header", "name": "Origin", "required": true, "schema": { "type": "string" } },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Login" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Session",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Session" } }
+            }
+          },
+          "default": {
+            "description": "Rejected request or service failure. Use code for recovery.",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "Revoke current session",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "header", "name": "X-API-Major", "required": false, "schema": { "const": "1" } },
+          { "in": "header", "name": "Origin", "required": true, "schema": { "type": "string" } },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No body",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } }
+          },
+          "default": {
+            "description": "Rejected request or service failure. Use code for recovery.",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders": {
+      "get": {
+        "operationId": "getOrders",
+        "summary": "Read snapshot or check creation. Lookup requires key and both scope headers. Null means not seen yet.",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "header", "name": "X-API-Major", "required": false, "schema": { "const": "1" } },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": false,
+            "description": "If present, must match the current session. Prevents stale tabs from reading a switched account.",
+            "schema": { "type": "string" }
+          },
+          { "in": "query", "name": "lookup", "required": false, "schema": { "const": "creation" } },
+          {
+            "in": "header",
+            "name": "If-None-Match",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          },
+          {
+            "in": "header",
+            "name": "X-Generation",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,128}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read",
+            "headers": {
+              "X-API-Version": { "schema": { "const": "1.0.0" } },
+              "ETag": { "schema": { "type": "string" } }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Snapshot" },
+                    { "$ref": "#/components/schemas/Lookup" }
+                  ]
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "No body",
+            "headers": {
+              "X-API-Version": { "schema": { "const": "1.0.0" } },
+              "ETag": { "schema": { "type": "string" } }
+            }
+          },
+          "default": {
+            "description": "Rejected request or service failure. Use code for recovery.",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createOrder",
+        "summary": "Create once per key. First payload wins. Matching retries return current state.",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "header", "name": "X-API-Major", "required": false, "schema": { "const": "1" } },
+          { "in": "header", "name": "Origin", "required": true, "schema": { "type": "string" } },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          },
+          {
+            "in": "header",
+            "name": "X-Generation",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,128}$" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Draft" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Result" } }
+            }
+          },
+          "201": {
+            "description": "Result",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Result" } }
+            }
+          },
+          "default": {
+            "description": "Rejected request or service failure. Use code for recovery.",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "patch": {
+        "operationId": "changeStatus",
+        "summary": "Change or undo against the reviewed version. Reuse mutationId only on retry.",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "header", "name": "X-API-Major", "required": false, "schema": { "const": "1" } },
+          { "in": "header", "name": "Origin", "required": true, "schema": { "type": "string" } },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          },
+          {
+            "in": "header",
+            "name": "X-Generation",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Change" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Result" } }
+            }
+          },
+          "default": {
+            "description": "Rejected request or service failure. Use code for recovery.",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/reset": {
+      "post": {
+        "operationId": "resetWorkspace",
+        "summary": "Replace demo orders only at the confirmed revision and generation",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "in": "header", "name": "X-API-Major", "required": false, "schema": { "const": "1" } },
+          { "in": "header", "name": "Origin", "required": true, "schema": { "type": "string" } },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "in": "header",
+            "name": "X-Workspace-Id",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          },
+          {
+            "in": "header",
+            "name": "X-Generation",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Reset" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Snapshot",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Snapshot" } }
+            }
+          },
+          "default": {
+            "description": "Rejected request or service failure. Use code for recovery.",
+            "headers": { "X-API-Version": { "schema": { "const": "1.0.0" } } },
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "session": { "type": "apiKey", "in": "cookie", "name": "sudu_session" } },
+    "schemas": {
+      "Workspace": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "revision", "generation", "timezone", "businessDate"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "generation": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "timezone": { "type": "string" },
+          "businessDate": { "type": "string", "pattern": "^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$" }
+        }
+      },
+      "Draft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["product", "quantity", "due"],
+        "properties": {
+          "product": { "type": "string", "maxLength": 80, "pattern": "\\S" },
+          "quantity": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "due": { "type": "string", "pattern": "^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$" }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["product", "quantity", "due", "id", "status", "version", "lastMutationId"],
+        "properties": {
+          "product": { "type": "string", "maxLength": 80, "pattern": "\\S" },
+          "quantity": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "due": { "type": "string", "pattern": "^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$" },
+          "id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "status": { "enum": ["Pending", "In progress", "Completed"], "type": "string" },
+          "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "lastMutationId": {
+            "anyOf": [
+              { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,128}$" },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "Change": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "version", "mutationId"],
+        "properties": {
+          "status": { "enum": ["Pending", "In progress", "Completed"], "type": "string" },
+          "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "mutationId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16,128}$" }
+        }
+      },
+      "Reset": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["revision"],
+        "properties": {
+          "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+        }
+      },
+      "Identity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["accountId", "name", "idleExpiresAt", "absoluteExpiresAt"],
+        "properties": {
+          "accountId": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "name": { "type": "string" },
+          "idleExpiresAt": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "absoluteExpiresAt": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+        }
+      },
+      "Login": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["username", "password"],
+            "properties": {
+              "username": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "password": { "type": "string", "minLength": 1, "maxLength": 256 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["activity"],
+            "properties": { "activity": { "const": true } }
+          }
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["identity", "csrfToken", "accounts"],
+        "properties": {
+          "identity": {
+            "anyOf": [{ "$ref": "#/components/schemas/Identity" }, { "type": "null" }]
+          },
+          "csrfToken": { "type": "string" },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["username", "password", "name"],
+              "properties": {
+                "username": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "password": { "type": "string", "minLength": 1, "maxLength": 256 },
+                "name": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "Snapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workspace", "orders"],
+        "properties": {
+          "workspace": { "$ref": "#/components/schemas/Workspace" },
+          "orders": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } }
+        }
+      },
+      "Lookup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workspace", "order"],
+        "properties": {
+          "workspace": { "$ref": "#/components/schemas/Workspace" },
+          "order": { "anyOf": [{ "$ref": "#/components/schemas/Order" }, { "type": "null" }] }
+        }
+      },
+      "Result": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workspace", "order", "replayed"],
+        "properties": {
+          "workspace": { "$ref": "#/components/schemas/Workspace" },
+          "order": { "$ref": "#/components/schemas/Order" },
+          "replayed": { "type": "boolean" }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "detail", "code"],
+        "properties": {
+          "type": { "type": "string" },
+          "title": { "type": "string" },
+          "status": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "detail": { "type": "string" },
+          "code": { "type": "string" },
+          "order": { "$ref": "#/components/schemas/Order" },
+          "fields": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

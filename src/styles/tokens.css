@@ -1,0 +1,103 @@
+:root {
+  color-scheme: light;
+  --bg: #f6f8fc;
+  --paper: #fff;
+  --ink: #101e40;
+  --sub: #4c6080;
+  --line: #dce4f0;
+  --control-line: #7b8ba6;
+  --soft: #eff4fa;
+  --hover: #e9f1ff;
+  --accent: #214fc9;
+  --tint: #e4edff;
+  --action: #214fde;
+  --action-hover: #193fb9;
+  --on-action: white;
+  --focus: #285cd8;
+  --risk: #ac263f;
+  --risk-soft: #fff0f1;
+  --critical: #b22640;
+  --critical-hover: #931833;
+  --on-critical: white;
+  --progress: #194cb0;
+  --progress-soft: #e6efff;
+  --success: #006a50;
+  --success-soft: #def6eb;
+  --warning: #995000;
+  --warning-soft: #fff5df;
+  --shadow-color: rgb(16 30 64 / 10%);
+  --scrim: rgb(9 21 48 / 38%);
+  --wash: linear-gradient(115deg, #eaf4ff, #f0efff 68%, #fff4ea);
+  --raised: 0 1px 3px var(--shadow-color);
+  --floating: 0 8px 24px var(--shadow-color);
+  --overlay: 0 16px 56px var(--shadow-color);
+  --font: 'Inter Variable', system-ui, sans-serif;
+  --display: clamp(1.5rem, 2.6vw, 2rem);
+  --title: 1.25rem;
+  --section: 1.0625rem;
+  --body: 0.9375rem;
+  --control: 0.875rem;
+  --caption: 0.8125rem;
+  --fine: 0.75rem;
+  --regular: 430;
+  --medium: 550;
+  --strong: 630;
+  --heading: 700;
+  --xs: 4px;
+  --sm: 8px;
+  --md: 12px;
+  --lg: 16px;
+  --xl: 24px;
+  --xxl: 32px;
+  --radius-sm: 6px;
+  --radius-control: 10px;
+  --radius-row: 14px;
+  --radius-panel: 22px;
+  --hit: 44px;
+  --press: 90ms;
+  --change: 140ms;
+  --dialog: 180ms;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1321;
+  --paper: #121e31;
+  --ink: #f3f6ff;
+  --sub: #b4c4e0;
+  --line: #2b3a53;
+  --control-line: #758aa9;
+  --soft: #1b2a42;
+  --hover: #203451;
+  --accent: #aecaff;
+  --tint: #243d69;
+  --action: #a6c5ff;
+  --action-hover: #c1d7ff;
+  --on-action: #071b3c;
+  --focus: #aacaff;
+  --risk: #ffa4b1;
+  --risk-soft: #392231;
+  --critical: #ffa4b1;
+  --critical-hover: #ffbdc6;
+  --on-critical: #450b1c;
+  --progress: #abcaff;
+  --progress-soft: #203b65;
+  --success: #84ebc1;
+  --success-soft: #103e37;
+  --warning: #ffca7a;
+  --warning-soft: #362b1d;
+  --shadow-color: rgb(0 0 0 / 29%);
+  --scrim: rgb(2 7 17 / 65%);
+  --wash: linear-gradient(115deg, #1e365a, #2b3056 68%, #403446);
+}
+@media (max-width: 700px) {
+  :root {
+    --display: clamp(1.1875rem, 5.45vw, 1.55rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press: 0ms;
+    --change: 0ms;
+    --dialog: 0ms;
+  }
+}
